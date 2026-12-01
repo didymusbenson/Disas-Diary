@@ -4,6 +4,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
+import 'scryfall_artwork_url.dart';
 
 /// Static utility class for downloading and caching card artwork from Scryfall.
 class ArtworkCache {
@@ -28,10 +29,13 @@ class ArtworkCache {
   }
 
   /// Generate a deterministic filename from a URL using MD5 hash.
-  static String _urlToFilename(String url) {
+  static String _urlToFilename(String url, {bool legacyExtension = false}) {
     final bytes = utf8.encode(url);
     final hash = md5.convert(bytes);
-    return '$hash.jpg';
+    final extension = !legacyExtension && ScryfallArtworkUrl.isDisplayWebP(url)
+        ? 'webp'
+        : 'jpg';
+    return '$hash.$extension';
   }
 
   /// Get cached file for a URL (null if not cached).
@@ -39,11 +43,18 @@ class ArtworkCache {
     if (kIsWeb) return null;
 
     final cacheDir = await getCacheDirectory();
-    final filename = _urlToFilename(url);
-    final file = File('${cacheDir.path}/$filename');
-
-    if (await file.exists()) {
-      return file;
+    final displayUrl = ScryfallArtworkUrl.displayUrl(url);
+    final legacyUrl = ScryfallArtworkUrl.legacyLargeUrl(displayUrl);
+    // Prefer the new cache but reuse the existing JPEG cache when offline.
+    // Nothing in a user's cache is renamed or removed by this migration.
+    final filenames = <String>{
+      _urlToFilename(displayUrl),
+      if (legacyUrl != null) _urlToFilename(legacyUrl),
+      _urlToFilename(url, legacyExtension: true),
+    };
+    for (final filename in filenames) {
+      final file = File('${cacheDir.path}/$filename');
+      if (await file.exists() && await file.length() > 0) return file;
     }
 
     return null;
@@ -51,19 +62,21 @@ class ArtworkCache {
 
   /// Download image from URL, cache locally, return cached File.
   /// Returns null on failure. Skips download if already cached.
-  static Future<File?> downloadAndCache(String url) async {
+  static Future<File?> downloadAndCache(String url,
+      {http.Client? client}) async {
     if (kIsWeb) return null;
 
     // Check if already cached
     final existing = await getCachedFile(url);
     if (existing != null) return existing;
 
-    final client = http.Client();
+    final networkUrl = ScryfallArtworkUrl.displayUrl(url);
+    final httpClient = client ?? http.Client();
     try {
-      final request = http.Request('GET', Uri.parse(url));
+      final request = http.Request('GET', Uri.parse(networkUrl));
       request.headers['User-Agent'] = userAgent;
 
-      final streamedResponse = await client.send(request);
+      final streamedResponse = await httpClient.send(request);
 
       if (streamedResponse.statusCode != 200) {
         if (kDebugMode) {
@@ -74,9 +87,19 @@ class ArtworkCache {
       }
 
       final bytes = await streamedResponse.stream.toBytes();
+      if (bytes.isEmpty) return null;
+      // Do not poison the new display cache with a successful HTTP response
+      // whose body is an error page or otherwise not a WebP image.
+      if (ScryfallArtworkUrl.isDisplayWebP(networkUrl) &&
+          (bytes.length < 12 ||
+              ascii.decode(bytes.sublist(0, 4), allowInvalid: true) != 'RIFF' ||
+              ascii.decode(bytes.sublist(8, 12), allowInvalid: true) !=
+                  'WEBP')) {
+        return null;
+      }
 
       final cacheDir = await getCacheDirectory();
-      final filename = _urlToFilename(url);
+      final filename = _urlToFilename(networkUrl);
       final file = File('${cacheDir.path}/$filename');
 
       await file.writeAsBytes(bytes);
@@ -87,7 +110,7 @@ class ArtworkCache {
       }
       return null;
     } finally {
-      client.close();
+      if (client == null) httpClient.close();
     }
   }
 

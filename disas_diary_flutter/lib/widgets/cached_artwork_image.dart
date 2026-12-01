@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../utils/artwork_cache.dart';
+import '../utils/scryfall_artwork_url.dart';
 
 /// A reusable widget that displays a cached network image.
 ///
@@ -52,21 +53,16 @@ class _CachedArtworkImageState extends State<CachedArtworkImage> {
   }
 
   Future<void> _loadImage() async {
-    // Check cache first
-    var file = await ArtworkCache.getCachedFile(widget.imageUrl);
-    if (file != null) {
-      if (mounted) {
-        setState(() {
-          _cachedFile = file;
-          _loading = false;
-        });
-      }
-      return;
+    final url = widget.imageUrl;
+    File? file;
+    try {
+      // The cache resolves both migrated WebP and legacy JPEG data before
+      // making a request for the current display endpoint.
+      file = await ArtworkCache.downloadAndCache(url);
+    } catch (_) {
+      // An unavailable cache directory must not leave a stuck spinner.
     }
-
-    // Download and cache
-    file = await ArtworkCache.downloadAndCache(widget.imageUrl);
-    if (mounted) {
+    if (mounted && widget.imageUrl == url) {
       setState(() {
         _cachedFile = file;
         _loading = false;
@@ -80,7 +76,7 @@ class _CachedArtworkImageState extends State<CachedArtworkImage> {
     // On web, skip caching and use Image.network directly
     if (kIsWeb) {
       return Image.network(
-        widget.imageUrl,
+        ScryfallArtworkUrl.displayUrl(widget.imageUrl),
         fit: widget.fit,
         loadingBuilder: (context, child, loadingProgress) {
           if (loadingProgress == null) return child;
@@ -107,6 +103,10 @@ class _CachedArtworkImageState extends State<CachedArtworkImage> {
     return Image.file(
       _cachedFile!,
       fit: widget.fit,
+      errorBuilder: (context, error, stackTrace) {
+        return widget.errorWidget ??
+            const Center(child: Icon(Icons.broken_image, size: 48));
+      },
     );
   }
 }

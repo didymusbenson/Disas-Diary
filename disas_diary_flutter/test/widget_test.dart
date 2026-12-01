@@ -26,6 +26,10 @@ void main() {
     // Wait for the app to load
     await tester.pumpAndSettle();
 
+    // The toolkit home now opens the tracker as a separate tool.
+    await tester.tap(find.text('Tarmogoyf P/T tracker & graveyard card types'));
+    await tester.pumpAndSettle();
+
     // Verify that Tarmogoyf is displayed
     expect(find.text('Tarmogoyf'), findsOneWidget);
 

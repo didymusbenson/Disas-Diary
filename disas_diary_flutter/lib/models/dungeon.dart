@@ -91,7 +91,7 @@ class Dungeon {
   String get scryfallImageUrl {
     final a = scryfallId.substring(0, 1);
     final b = scryfallId.substring(1, 2);
-    return 'https://cards.scryfall.io/large/front/$a/$b/$scryfallId.jpg';
+    return 'https://cards.scryfall.io/display/front/$a/$b/$scryfallId.webp';
   }
 
   /// Convert to JSON for persistence
@@ -143,7 +143,7 @@ class Dungeon {
       name: "Dungeon of the Mad Mage",
       set: 'tafr',
       initiativeOnly: false,
-      // TODO: Verify Scryfall ID against API
+      // Verified against Scryfall: display image is the dungeon front face.
       scryfallId: '6f509dbe-6ec7-4438-ab36-e20be46c9922',
       oracleText:
           'Yawning Portal — You gain 1 life. (Leads to: Dungeon Level)\n'
@@ -231,7 +231,7 @@ class Dungeon {
       name: 'Lost Mine of Phandelver',
       set: 'tafr',
       initiativeOnly: false,
-      // TODO: Verify Scryfall ID against API
+      // Verified against Scryfall: display image is the dungeon front face.
       scryfallId: '59b11ff8-f118-4978-87dd-509dc0c8c932',
       oracleText: 'Cave Entrance — Scry 1. (Leads to: Goblin Lair, Mine Tunnels)\n'
           'Goblin Lair — Create a 1/1 red Goblin creature token. (Leads to: Storeroom, Dark Pool)\n'
@@ -300,7 +300,7 @@ class Dungeon {
       name: 'Tomb of Annihilation',
       set: 'tafr',
       initiativeOnly: false,
-      // TODO: Verify Scryfall ID against API
+      // Verified against Scryfall: display image is the dungeon front face.
       scryfallId: '70b284bd-7a8f-4b60-8238-f746bdc5b236',
       oracleText:
           'Trapped Entry — Each player loses 1 life. (Leads to: Veils of Fear, Oubliette)\n'
@@ -358,7 +358,7 @@ class Dungeon {
       name: 'Undercity',
       set: 'tclb',
       initiativeOnly: true,
-      // TODO: Verify Scryfall ID against API
+      // Verified against Scryfall: display image is the dungeon front face.
       scryfallId: '2c65185b-6cf0-451d-985e-56aa45d9a57d',
       oracleText:
           'You can\'t enter this dungeon unless you "venture into Undercity."\n'
@@ -447,7 +447,7 @@ class Dungeon {
       name: "Baldur's Gate Wilderness",
       set: 'tclb',
       initiativeOnly: false,
-      // TODO: Verify Scryfall ID against API
+      // Verified against Scryfall: display image is the dungeon front face.
       scryfallId: 'a9d56324-8293-4500-a9ad-fed351ccf966',
       oracleText:
           'Crash Landing — Search your library for a basic land card, reveal it, put it into your hand, then shuffle.\n'
